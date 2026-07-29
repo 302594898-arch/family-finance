@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="家庭账本">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><defs><linearGradient id='g' x1='0' y1='0' x2='180' y2='180'><stop offset='0%' stop-color='%23FFD700'/><stop offset='50%' stop-color='%23FFA500'/><stop offset='100%' stop-color='%23FF8C00'/></linearGradient></defs><rect width='180' height='180' rx='40' fill='url(%23g)'/><text x='90' y='118' text-anchor='middle' font-size='90'>💰</text></svg>">
+<meta name="theme-color" content="#4A90F2">
+<title>🏠 家庭收支工作台</title>
+<style>
+:root {
+  --ypp: #4A90F2;
+  --ypp-light: #EBF4FF;
+  --ypp-dark: #3578D4;
+  --dx: #FF6B6B;
+  --dx-light: #FFF0F0;
+  --dx-dark: #E85555;
+  --yzc: #FFB800;
+  --yzc-light: #FFF9EB;
+  --yzc-dark: #E8A500;
+  --bg: #F2F4FB;
+  --card: #FFFFFF;
+  --text: #2D3436;
+  --text-light: #636E72;
+  --border: #EBEEF5;
+  --shadow: 0 2px 16px rgba(0,0,0,0.07);
+  --radius: 16px;
+  --nav-w: 72px;
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.app { display: flex; height: 100vh; height: 100dvh; }
+
+/* ── 左侧导航栏 ── */
+.sidebar {
+  width: var(--nav-w);
+  background: linear-gradient(180deg, #EBF4FF 0%, #FFF0F0 35%, #FFF9EB 65%, #EBF4FF 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0 24px;
+  gap: 8px;
+  border-right: none;
+  flex-shrink: 0;
+  z-index: 10;
+  box-shadow: 2px 0 20px rgba(74,144,242,0.1);
+}
+.sidebar-logo {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #FFD700, #FFA500, #FF8C00);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  line-height: 1;
+  box-shadow: 0 4px 16px rgba(255,165,0,0.35);
+}
+.nav-item {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 2px solid transparent;
+  position: relative;
+  background: rgba(255,255,255,0.7);
+  backdrop-filter: blur(4px);
+}
+.nav-item .icon { font-size: 22px; line-height: 1; filter: grayscale(0.3); transition: filter 0.25s; }
+.nav-item .label { font-size: 10px; color: #999; font-weight: 600; transition: color 0.25s; }
+.nav-item:hover { background: rgba(255,255,255,0.95); transform: scale(1.05); }
+.nav-item:hover .icon { filter: grayscale(0); }
+
+/* 每个导航项独立颜色 */
+.nav-item[data-page="add"]     { --nav-color: #4A90F2; }
+.nav-item[data-page="stats"]   { --nav-color: #FF6B6B; }
+.nav-item[data-page="summary"] { --nav-color: #FFB800; }
+.nav-item[data-page="history"] { --nav-color: #7C6FF7; }
+
+.nav-item.active {
+  background: #FFF;
+  border-color: var(--nav-color);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--nav-color) 30%, transparent);
+}
+.nav-item.active .icon { filter: grayscale(0); }
+.nav-item.active .label { color: var(--nav-color); font-weight: 700; }
+.nav-spacer { flex: 1; }
+
+/* 导出按钮单独样式 */
+.nav-item-export { --nav-color: #7C6FF7; }
+.nav-item-export {
+  background: rgba(255,255,255,0.6);
+}
+.nav-item-export:hover {
+  background: rgba(124,111,247,0.12);
+}
+
+/* ── 主内容区 ── */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+.header {
+  padding: 16px 20px 12px;
+  background: #FFF;
+  border-bottom: 1px solid var(--border);
+}
+.header h1 { font-size: 18px; font-weight: 700; }
+.header .sub { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  padding-bottom: calc(16px + var(--safe-bottom));
+}
+
+/* ── 页面容器 ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── 成员选择器 ── */
+.member-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.member-tab {
+  flex: 1;
+  min-width: 70px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+  position: relative;
+}
+.member-tab.all { background: #F0F0F5; color: #666; }
+.member-tab.ypp { background: var(--ypp-light); color: var(--ypp); }
+.member-tab.dx  { background: var(--dx-light);  color: var(--dx);  }
+.member-tab.yzc { background: var(--yzc-light); color: var(--yzc); }
+.member-tab.active { transform: scale(1.03); box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
+.member-tab.ypp.active { background: var(--ypp); color: #FFF; border-color: var(--ypp-dark); }
+.member-tab.dx.active  { background: var(--dx);  color: #FFF; border-color: var(--dx-dark);  }
+.member-tab.yzc.active { background: var(--yzc); color: #FFF; border-color: var(--yzc-dark); }
+.member-tab.all.active { background: #555; color: #FFF; border-color: #444; }
+
+/* ── 卡片 ── */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+.card-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ── 记账表单 ── */
+.form-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.form-row:last-child { margin-bottom: 0; }
+.form-group { flex: 1; min-width: 80px; }
+.form-group label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-light);
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  font-size: 14px;
+  font-family: inherit;
+  background: #FAFBFC;
+  transition: border-color 0.2s;
+  outline: none;
+  -webkit-appearance: none;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--ypp); }
+
+.btn {
+  padding: 10px 20px;
+  border-radius: 12px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+}
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--ypp); color: #FFF; }
+.btn-outline { background: #FFF; color: var(--ypp); border: 2px solid var(--ypp); }
+.btn-full { width: 100%; }
+
+/* 收支类型切换 */
+.type-toggle {
+  display: flex;
+  background: #F0F0F5;
+  border-radius: 12px;
+  padding: 3px;
+  margin-bottom: 12px;
+}
+.type-btn {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  color: #999;
+}
+.type-btn.active { background: #FFF; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.type-btn.income.active { color: #00B894; }
+.type-btn.expense.active { color: #E17055; }
+
+/* 分类网格 */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.cat-item {
+  padding: 10px 6px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 12px;
+  cursor: pointer;
+  border: 2px solid var(--border);
+  transition: all 0.2s;
+  background: #FFF;
+}
+.cat-item .cat-icon { font-size: 22px; display: block; margin-bottom: 2px; }
+.cat-item.selected { border-color: var(--ypp); background: var(--ypp-light); }
+
+/* ── 统计卡片 ── */
+.stat-row { display: flex; gap: 10px; margin-bottom: 12px; }
+.stat-card {
+  flex: 1;
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.stat-card .stat-icon { font-size: 28px; margin-bottom: 4px; }
+.stat-card .stat-val { font-size: 22px; font-weight: 800; }
+.stat-card .stat-label { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+.income-val { color: #00B894; }
+.expense-val { color: #E17055; }
+.balance-val { color: #0984E3; }
+
+/* ── 汇总对比 ── */
+.compare-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.compare-bar .name {
+  width: 36px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+}
+.compare-bar .bar-track {
+  flex: 1;
+  height: 28px;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  background: #F0F0F5;
+}
+.compare-bar .bar-fill {
+  height: 100%;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #FFF;
+  min-width: 40px;
+  transition: width 0.5s ease;
+}
+
+/* ── 记录列表 ── */
+.record-item {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  gap: 10px;
+}
+.record-item:last-child { border-bottom: none; }
+.record-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.record-info { flex: 1; min-width: 0; }
+.record-info .name { font-size: 13px; font-weight: 600; }
+.record-info .meta { font-size: 11px; color: var(--text-light); }
+.record-amount { font-size: 16px; font-weight: 800; }
+.record-amount.income { color: #00B894; }
+.record-amount.expense { color: #E17055; }
+.record-del {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: #FEE;
+  color: #E17055;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── 图表区域 ── */
+.chart-legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.chart-legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-light); }
+.chart-legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+.pie-chart-wrap { position: relative; width: 160px; height: 160px; margin: 0 auto; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #2D3436;
+  color: #FFF;
+  padding: 10px 24px;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 999;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+/* ── 移动端适配 ── */
+@media (max-width: 480px) {
+  .sidebar { width: 60px; padding: 14px 0 18px; }
+  .nav-item { width: 44px; height: 44px; border-radius: 12px; }
+  .nav-item .icon { font-size: 20px; }
+  .nav-item .label { font-size: 9px; }
+  .sidebar-logo { width: 36px; height: 36px; margin-bottom: 14px; font-size: 18px; }
+  .header { padding: 12px 14px 10px; }
+  .header h1 { font-size: 16px; }
+  .content { padding: 12px; }
+  .cat-grid { grid-template-columns: repeat(3, 1fr); }
+  .stat-row { gap: 6px; }
+  .stat-card { padding: 10px; }
+  .stat-card .stat-val { font-size: 18px; }
+  .stat-card .stat-icon { font-size: 24px; }
+  .member-tab { padding: 8px 8px; font-size: 12px; }
+  .card { padding: 12px; }
+  .form-group input, .form-group select { padding: 8px 10px; font-size: 13px; }
+}
+
+@media (min-width: 768px) {
+  .app { max-width: 960px; margin: 0 auto; }
+  .sidebar { width: 80px; }
+  .nav-item { width: 56px; height: 56px; border-radius: 16px; }
+  .nav-item .icon { font-size: 24px; }
+  .nav-item .label { font-size: 11px; }
+  .sidebar-logo { width: 48px; height: 48px; font-size: 26px; border-radius: 16px; }
+  .content { padding: 20px; }
+  .header { padding: 20px 24px 14px; }
+  .header h1 { font-size: 20px; }
+  .cat-grid { grid-template-columns: repeat(6, 1fr); }
+  .card { padding: 20px; }
+  .stat-card { padding: 18px; }
+  .stat-card .stat-val { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 左侧导航栏 -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">💰</div>
+    <div class="nav-item active" data-page="add" onclick="switchPage('add', this)">
+      <span class="icon">📝</span>
+      <span class="label">记账</span>
+    </div>
+    <div class="nav-item" data-page="stats" onclick="switchPage('stats', this)">
+      <span class="icon">📊</span>
+      <span class="label">统计</span>
+    </div>
+    <div class="nav-item" data-page="summary" onclick="switchPage('summary', this)">
+      <span class="icon">🏠</span>
+      <span class="label">汇总</span>
+    </div>
+    <div class="nav-item" data-page="history" onclick="switchPage('history', this)">
+      <span class="icon">📋</span>
+      <span class="label">记录</span>
+    </div>
+    <div class="nav-spacer"></div>
+    <div class="nav-item nav-item-export" onclick="exportData()" title="导出数据">
+      <span class="icon">💾</span>
+      <span class="label">导出</span>
+    </div>
+  </nav>
+
+  <!-- 主内容 -->
+  <main class="main">
+    <div class="header">
+      <h1 id="pageTitle">📝 记一笔</h1>
+      <div class="sub" id="pageSub">记录家庭每一笔收支</div>
+    </div>
+    <div class="content" id="contentArea">
+      <!-- 动态渲染 -->
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// 数据层
+// ═══════════════════════════════════════
+const MEMBERS = ['YPP', 'DX', 'YZC'];
+const MEMBER_COLORS = { YPP: '#4A90F2', DX: '#FF6B6B', YZC: '#FFB800' };
+const MEMBER_EMOJI = { YPP: '👨', DX: '👩', YZC: '👶' };
+const MEMBER_ROLE = { YPP: '爸爸', DX: '妈妈', YZC: '辰宝' };
+
+const CATEGORIES = [
+  { key: 'food',      icon: '🍜', name: '餐饮',     color: '#FF6B8A' },
+  { key: 'transport', icon: '🚗', name: '交通',     color: '#5B8DEF' },
+  { key: 'daily',     icon: '🧴', name: '生活用品',  color: '#FDCB6E' },
+  { key: 'clothing',  icon: '👗', name: '服装',     color: '#A29BFE' },
+  { key: 'digital',   icon: '💻', name: '数码',     color: '#74B9FF' },
+  { key: 'entertain', icon: '🎮', name: '娱乐',     color: '#6C5CE7' },
+  { key: 'utility',   icon: '💡', name: '水电燃气',  color: '#FD79A8' },
+  { key: 'phone',     icon: '📱', name: '话费网费',  color: '#0984E3' },
+  { key: 'property',  icon: '🏢', name: '物业',     color: '#636E72' },
+  { key: 'rent',      icon: '🏠', name: '房租/贷',   color: '#E17055' },
+  { key: 'medical',   icon: '💊', name: '医疗',     color: '#00CEC9' },
+  { key: 'education', icon: '📚', name: '教育',     color: '#0984E3' },
+  { key: 'salary',    icon: '💼', name: '工资',     color: '#00B894' },
+  { key: 'bonus',     icon: '🎁', name: '奖金',     color: '#E17055' },
+  { key: 'invest',    icon: '📈', name: '投资',     color: '#00B894' },
+  { key: 'childcare', icon: '🍼', name: '育儿',     color: '#FFB800' },
+  { key: 'beauty',    icon: '💄', name: '丽人',     color: '#FF6B6B' },
+  { key: 'other',     icon: '📦', name: '其他',     color: '#B2BEC3' },
+];
+
+const CAT_MAP = {};
+CATEGORIES.forEach(c => CAT_MAP[c.key] = c);
+
+// ═══════════════════════════════════════
+// 数据层 - localStorage
+// ═══════════════════════════════════════
+const STORAGE_KEY = 'family_finance_v2';
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch(e) { return []; }
+}
+
+function saveToStorage(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+// 预置备份数据
+const PRESET_DATA = [{"id": 13, "member": "YZC", "type": "expense", "category": "clothing", "amount": 230.0, "date": "2026-07-29T12:00", "note": "鞋子"}, {"id": 11, "member": "DX", "type": "expense", "category": "food", "amount": 100.0, "date": "2026-07-29T12:00", "note": "水果"}, {"id": 7, "member": "DX", "type": "expense", "category": "food", "amount": 400.0, "date": "2026-07-23T12:00", "note": "生日"}, {"id": 12, "member": "DX", "type": "expense", "category": "daily", "amount": 150.0, "date": "2026-07-20T12:00", "note": "书架"}, {"id": 2, "member": "DX", "type": "income", "category": "salary", "amount": 5500.0, "date": "2026-07-20T12:00", "note": ""}, {"id": 1, "member": "YPP", "type": "income", "category": "salary", "amount": 3000.0, "date": "2026-07-20T12:00", "note": ""}, {"id": 17, "member": "DX", "type": "expense", "category": "rent", "amount": 2500.0, "date": "2026-07-15T12:00", "note": "徽商"}, {"id": 14, "member": "YZC", "type": "expense", "category": "other", "amount": 180.0, "date": "2026-07-15T12:00", "note": "鼓"}, {"id": 10, "member": "DX", "type": "expense", "category": "clothing", "amount": 200.0, "date": "2026-07-15T12:00", "note": ""}, {"id": 4, "member": "YZC", "type": "income", "category": "other", "amount": 5000.0, "date": "2026-07-10T12:00", "note": "外婆给的教育基金"}, {"id": 5, "member": "YZC", "type": "expense", "category": "education", "amount": 3200.0, "date": "2026-07-08T12:00", "note": "学架子鼓"}, {"id": 19, "member": "YPP", "type": "expense", "category": "utility", "amount": 300.0, "date": "2026-07-05T12:00", "note": ""}, {"id": 18, "member": "YPP", "type": "expense", "category": "other", "amount": 1700.0, "date": "2026-07-05T12:00", "note": "装修分期贷款招商"}, {"id": 16, "member": "DX", "type": "expense", "category": "rent", "amount": 2400.0, "date": "2026-07-05T12:00", "note": "农业"}, {"id": 15, "member": "DX", "type": "expense", "category": "food", "amount": 500.0, "date": "2026-07-01T12:00", "note": "日常点餐"}, {"id": 8, "member": "YZC", "type": "expense", "category": "education", "amount": 2000.0, "date": "2026-07-01T12:00", "note": "托班"}];
+
+let records = loadFromStorage();
+// 如果localStorage为空且有预置数据，则导入
+if (records.length === 0 && PRESET_DATA && PRESET_DATA.length > 0) {
+  records = PRESET_DATA;
+  saveToStorage(records);
+}
+
+let currentPage = 'add';
+let selectedMember = null;
+let currentType = 'expense';
+let selectedCat = null;
+
+// ═══════════════════════════════════════
+// 工具函数
+// ═══════════════════════════════════════
+function loadRecords(member = null) {
+  const all = loadFromStorage();
+  records = member ? all.filter(r => r.member === member) : all;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function fmt(n) {
+  return Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function now() {
+  return new Date().toISOString().slice(0, 16);
+}
+
+function getDateLabel(d) {
+  const dd = new Date(d);
+  const today = new Date();
+  if (dd.toDateString() === today.toDateString()) return '今天';
+  const yest = new Date(today); yest.setDate(yest.getDate() - 1);
+  if (dd.toDateString() === yest.toDateString()) return '昨天';
+  return `${dd.getMonth()+1}月${dd.getDate()}日`;
+}
+
+function groupByDate(list) {
+  const groups = {};
+  list.forEach(r => {
+    const d = r.date.slice(0, 10);
+    if (!groups[d]) groups[d] = [];
+    groups[d].push(r);
+  });
+  return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
+}
+
+// ═══════════════════════════════════════
+// 页面切换
+// ═══════════════════════════════════════
+function switchPage(page, el) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  selectedMember = null;
+
+  const titles = { add: '📝 记一笔', stats: '📊 个人统计', summary: '🏠 家庭汇总', history: '📋 收支记录' };
+  const subs  = { add: '记录家庭每一笔收支', stats: '查看个人财务数据', summary: '全家收支一览', history: '所有记录随时查看' };
+  document.getElementById('pageTitle').textContent = titles[page];
+  document.getElementById('pageSub').textContent = subs[page];
+
+  loadRecords();
+  if (page === 'add') renderAddPage();
+  else if (page === 'stats') renderStatsPage();
+  else if (page === 'summary') renderSummaryPage();
+  else if (page === 'history') renderHistoryPage();
+}
+
+// ═══════════════════════════════════════
+// 记账页
+// ═══════════════════════════════════════
+function renderAddPage() {
+  const area = document.getElementById('contentArea');
+
+  let catHTML = CATEGORIES.map(c => `
+    <div class="cat-item ${selectedCat === c.key ? 'selected' : ''}" onclick="selectCat('${c.key}')">
+      <span class="cat-icon">${c.icon}</span>${c.name}
+    </div>`).join('');
+
+  area.innerHTML = `
+    <!-- 成员选择 -->
+    <div class="member-tabs">
+      <div class="member-tab ypp ${selectedMember==='YPP'?'active':''}" onclick="selMember('YPP')">👨 爸爸</div>
+      <div class="member-tab dx  ${selectedMember==='DX'?'active':''}"  onclick="selMember('DX')">👩 妈妈</div>
+      <div class="member-tab yzc ${selectedMember==='YZC'?'active':''}" onclick="selMember('YZC')">👶 辰宝</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">✨ ${selectedMember ? MEMBER_EMOJI[selectedMember]+' '+MEMBER_ROLE[selectedMember]+' · 记账' : '👆 请先选择成员'}</div>
+
+      <!-- 收支类型 -->
+      <div class="type-toggle">
+        <div class="type-btn expense ${currentType==='expense'?'active':''}" onclick="setType('expense')">💸 支出</div>
+        <div class="type-btn income ${currentType==='income'?'active':''}" onclick="setType('income')">💰 收入</div>
+      </div>
+
+      <!-- 分类选择 -->
+      <div style="font-size:11px;color:var(--text-light);font-weight:600;margin-bottom:6px;">选择分类</div>
+      <div class="cat-grid">${catHTML}</div>
+
+      <!-- 表单 -->
+      <div class="form-row">
+        <div class="form-group" style="flex:2">
+          <label>💰 金额</label>
+          <input type="number" id="amountInput" placeholder="0.00" step="0.01" min="0.01" inputmode="decimal">
+        </div>
+        <div class="form-group">
+          <label>📅 日期</label>
+          <input type="date" id="dateInput" value="${new Date().toISOString().slice(0,10)}">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:1">
+          <label>📝 备注（可选）</label>
+          <input type="text" id="noteInput" placeholder="买了什么…" maxlength="30">
+        </div>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="addRecord()">
+        ✨ 确认记账
+      </button>
+    </div>
+
+    <!-- 最近记录预览 -->
+    <div class="card">
+      <div class="card-title">🕐 最近记录</div>
+      <div id="recentRecords">${renderRecentRecords()}</div>
+    </div>
+  `;
+}
+
+function selectCat(key) {
+  selectedCat = key;
+  document.querySelectorAll('.cat-item').forEach(c => c.classList.remove('selected'));
+  const items = document.querySelectorAll('.cat-item');
+  items.forEach(c => {
+    if (c.textContent.includes(CAT_MAP[key].name)) c.classList.add('selected');
+  });
+}
+
+function selMember(m) {
+  selectedMember = m;
+  document.querySelectorAll('.member-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.member-tab.${m.toLowerCase()}`)?.classList.add('active');
+  // 更新标题
+  const title = document.querySelector('.card-title');
+  if (title) title.innerHTML = `✨ ${MEMBER_EMOJI[m]} ${MEMBER_ROLE[m]} · 记账`;
+}
+
+function setType(t) {
+  currentType = t;
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector(`.type-btn.${t}`)?.classList.add('active');
+}
+
+function renderRecentRecords() {
+  const list = [...records].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+  if (!list.length) return '<div style="text-align:center;padding:20px;color:#bbb;">还没有记录哦～快来记一笔吧 ✨</div>';
+  return list.map(r => `
+    <div class="record-item">
+      <div class="record-icon" style="background:${CAT_MAP[r.category]?.color || '#ddd'}22">${CAT_MAP[r.category]?.icon || '📦'}</div>
+      <div class="record-info">
+        <div class="name">${MEMBER_EMOJI[r.member]} ${MEMBER_ROLE[r.member]} · ${CAT_MAP[r.category]?.name || r.category}</div>
+        <div class="meta">${getDateLabel(r.date)} ${r.note || ''}</div>
+      </div>
+      <div class="record-amount ${r.type}">${r.type==='income'?'+':'-'}¥${fmt(r.amount)}</div>
+    </div>
+  `).join('');
+}
+
+function addRecord() {
+  if (!selectedMember) { showToast('👆 请先选择成员'); return; }
+  const amount = parseFloat(document.getElementById('amountInput').value);
+  if (!amount || amount <= 0) { showToast('💡 请输入有效金额'); return; }
+  if (!selectedCat) { showToast('📂 请选择分类'); return; }
+
+  const record = {
+    id: Date.now(),
+    member: selectedMember,
+    type: currentType,
+    category: selectedCat,
+    amount: amount,
+    date: document.getElementById('dateInput').value + 'T12:00',
+    note: document.getElementById('noteInput').value.trim(),
+  };
+
+  const all = loadFromStorage();
+  all.push(record);
+  saveToStorage(all);
+  records = all;
+  showToast('✅ 记账成功！');
+
+  // 重置表单
+  document.getElementById('amountInput').value = '';
+  document.getElementById('noteInput').value = '';
+  selectedCat = null;
+  renderAddPage();
+}
+
+// ═══════════════════════════════════════
+// 统计页
+// ═══════════════════════════════════════
+function renderStatsPage() {
+  const area = document.getElementById('contentArea');
+
+  let memberTabs = `
+    <div class="member-tabs">
+      <div class="member-tab ypp ${selectedMember==='YPP'?'active':''}" onclick="statsSelMember('YPP')">👨 爸爸</div>
+      <div class="member-tab dx  ${selectedMember==='DX'?'active':''}"  onclick="statsSelMember('DX')">👩 妈妈</div>
+      <div class="member-tab yzc ${selectedMember==='YZC'?'active':''}" onclick="statsSelMember('YZC')">👶 辰宝</div>
+    </div>`;
+
+  if (!selectedMember) {
+    area.innerHTML = memberTabs + '<div class="card"><div style="text-align:center;padding:40px;color:#bbb;">👆 请选择成员查看统计</div></div>';
+    return;
+  }
+
+  const m = selectedMember;
+  const my = loadFromStorage().filter(r => r.member === m);
+  const totalIncome = my.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+  const totalExpense = my.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
+  const balance = totalIncome - totalExpense;
+
+  const expenseByCat = {};
+  my.filter(r => r.type === 'expense').forEach(r => {
+    expenseByCat[r.category] = (expenseByCat[r.category] || 0) + r.amount;
+  });
+  const catEntries = Object.entries(expenseByCat).sort((a, b) => b[1] - a[1]);
+
+  const incomeByCat = {};
+  my.filter(r => r.type === 'income').forEach(r => {
+    incomeByCat[r.category] = (incomeByCat[r.category] || 0) + r.amount;
+  });
+  const incEntries = Object.entries(incomeByCat).sort((a, b) => b[1] - a[1]);
+
+  // 饼图 SVG
+  const pieColors = ['#FF6B8A','#FDCB6E','#5B8DEF','#A29BFE','#00CEC9','#FD79A8','#6C5CE7','#E17055','#00B894','#0984E3','#636E72'];
+  let pieHTML = '';
+  if (catEntries.length > 0 && totalExpense > 0) {
+    let cumPct = 0;
+    let paths = '';
+    let lines = '';
+    let legend = '';
+    catEntries.forEach(([cat, amt], i) => {
+      const pct = amt / totalExpense;
+      const startAngle = cumPct * 360;
+      const endAngle = (cumPct + pct) * 360;
+      cumPct += pct;
+      const midAngle = (startAngle + endAngle) / 2 * Math.PI / 180;
+      const r = 60;
+      const x1 = 80 + r * Math.cos(startAngle * Math.PI / 180);
+      const y1 = 80 + r * Math.sin(startAngle * Math.PI / 180);
+      const x2 = 80 + r * Math.cos(endAngle * Math.PI / 180);
+      const y2 = 80 + r * Math.sin(endAngle * Math.PI / 180);
+      const largeArc = pct > 0.5 ? 1 : 0;
+      const color = pieColors[i % pieColors.length];
+      paths += `<path d="M80,80 L${x1},${y1} A${r},${r} 0 ${largeArc},1 ${x2},${y2} Z" fill="${color}" />`;
+      lines += `<line x1="${80 + (r+8) * Math.cos(midAngle)}" y1="${80 + (r+8) * Math.sin(midAngle)}" x2="${80 + (r+20) * Math.cos(midAngle)}" y2="${80 + (r+20) * Math.sin(midAngle)}" stroke="${color}" stroke-width="1.5"/>`;
+      legend += `<div class="chart-legend-item"><div class="chart-legend-dot" style="background:${color}"></div>${CAT_MAP[cat]?.name||cat} ¥${fmt(amt)}</div>`;
+    });
+    pieHTML = `
+      <div style="text-align:center;">
+        <svg viewBox="0 0 160 160" width="160" height="160">
+          ${paths}
+          ${lines}
+        </svg>
+        <div class="chart-legend">${legend}</div>
+      </div>`;
+  } else {
+    pieHTML = '<div style="text-align:center;padding:30px;color:#bbb;">暂无支出数据 📊</div>';
+  }
+
+  area.innerHTML = memberTabs + `
+    <div class="stat-row">
+      <div class="stat-card" style="border-top:3px solid #00B894">
+        <div class="stat-icon">💰</div>
+        <div class="stat-val income-val">¥${fmt(totalIncome)}</div>
+        <div class="stat-label">总收入</div>
+      </div>
+      <div class="stat-card" style="border-top:3px solid #E17055">
+        <div class="stat-icon">💸</div>
+        <div class="stat-val expense-val">¥${fmt(totalExpense)}</div>
+        <div class="stat-label">总支出</div>
+      </div>
+      <div class="stat-card" style="border-top:3px solid #0984E3">
+        <div class="stat-icon">🏦</div>
+        <div class="stat-val balance-val">¥${fmt(balance)}</div>
+        <div class="stat-label">结余</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📉 支出分布</div>
+      ${pieHTML}
+    </div>
+
+    <div class="card">
+      <div class="card-title">💡 详细分类</div>
+      ${catEntries.length ? catEntries.map(([cat, amt]) => `
+        <div class="record-item">
+          <div class="record-icon" style="background:${CAT_MAP[cat]?.color||'#ddd'}22">${CAT_MAP[cat]?.icon||'📦'}</div>
+          <div class="record-info">
+            <div class="name">${CAT_MAP[cat]?.name||cat}</div>
+            <div class="meta">${my.filter(r=>r.category===cat&&r.type==='expense').length} 笔</div>
+          </div>
+          <div class="record-amount expense">-¥${fmt(amt)}</div>
+        </div>
+      `).join('') : '<div style="text-align:center;padding:20px;color:#bbb;">暂无支出记录</div>'}
+    </div>
+
+    ${incEntries.length ? `
+    <div class="card">
+      <div class="card-title">✨ 收入明细</div>
+      ${incEntries.map(([cat, amt]) => `
+        <div class="record-item">
+          <div class="record-icon" style="background:${CAT_MAP[cat]?.color||'#ddd'}22">${CAT_MAP[cat]?.icon||'📦'}</div>
+          <div class="record-info">
+            <div class="name">${CAT_MAP[cat]?.name||cat}</div>
+            <div class="meta">${my.filter(r=>r.category===cat&&r.type==='income').length} 笔</div>
+          </div>
+          <div class="record-amount income">+¥${fmt(amt)}</div>
+        </div>
+      `).join('')}
+    </div>` : ''}
+  `;
+}
+
+function statsSelMember(m) {
+  selectedMember = m;
+  renderStatsPage();
+}
+
+// ═══════════════════════════════════════
+// 家庭汇总页
+// ═══════════════════════════════════════
+function renderSummaryPage() {
+  const area = document.getElementById('contentArea');
+  const all = loadFromStorage();
+
+  const memberData = {};
+  let grandIncome = 0, grandExpense = 0;
+
+  MEMBERS.forEach(m => {
+    const my = all.filter(r => r.member === m);
+    const income = my.filter(r => r.type === 'income').reduce((s, r) => s + r.amount, 0);
+    const expense = my.filter(r => r.type === 'expense').reduce((s, r) => s + r.amount, 0);
+    memberData[m] = { income, expense, balance: income - expense, count: my.length };
+    grandIncome += income;
+    grandExpense += expense;
+  });
+
+  const grandBalance = grandIncome - grandExpense;
+  const maxExpense = Math.max(...Object.values(memberData).map(d => d.expense), 1);
+
+  // 支出排名
+  const sortedByExpense = [...MEMBERS].sort((a, b) => memberData[b].expense - memberData[a].expense);
+
+  area.innerHTML = `
+    <div class="stat-row">
+      <div class="stat-card" style="border-top:3px solid #00B894">
+        <div class="stat-icon">💰</div>
+        <div class="stat-val income-val">¥${fmt(grandIncome)}</div>
+        <div class="stat-label">家庭总收入</div>
+      </div>
+      <div class="stat-card" style="border-top:3px solid #E17055">
+        <div class="stat-icon">💸</div>
+        <div class="stat-val expense-val">¥${fmt(grandExpense)}</div>
+        <div class="stat-label">家庭总支出</div>
+      </div>
+      <div class="stat-card" style="border-top:3px solid #0984E3">
+        <div class="stat-icon">🏦</div>
+        <div class="stat-val balance-val">¥${fmt(grandBalance)}</div>
+        <div class="stat-label">家庭结余</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">👥 成员支出对比</div>
+      ${sortedByExpense.map((m, i) => {
+        const d = memberData[m];
+        const pct = Math.max((d.expense / maxExpense * 100), 4);
+        const medals = ['🥇','🥈','🥉'];
+        return `
+        <div class="compare-bar">
+          <div class="name">${MEMBER_EMOJI[m]} ${MEMBER_ROLE[m]}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${pct}%;background:${MEMBER_COLORS[m]}">
+              ¥${fmt(d.expense)}
+            </div>
+          </div>
+          <span style="font-size:16px">${medals[i]}</span>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 成员明细汇总</div>
+      ${MEMBERS.map(m => {
+        const d = memberData[m];
+        return `
+        <div class="record-item">
+          <div class="record-icon" style="background:${MEMBER_COLORS[m]}22;font-size:22px;">${MEMBER_EMOJI[m]}</div>
+          <div class="record-info">
+            <div class="name">${MEMBER_ROLE[m]}</div>
+            <div class="meta">共 ${d.count} 笔记录</div>
+          </div>
+          <div style="text-align:right;font-size:12px;">
+            <div style="color:#00B894;font-weight:700;">收 ¥${fmt(d.income)}</div>
+            <div style="color:#E17055;font-weight:700;">支 ¥${fmt(d.expense)}</div>
+            <div style="color:#0984E3;font-size:11px;">余 ¥${fmt(d.balance)}</div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════
+// 历史记录页
+// ═══════════════════════════════════════
+function renderHistoryPage() {
+  const area = document.getElementById('contentArea');
+
+  let memberTabs = `
+    <div class="member-tabs">
+      <div class="member-tab all ${selectedMember===null?'active':''}" onclick="histSelMember(null)">👥 全部</div>
+      <div class="member-tab ypp ${selectedMember==='YPP'?'active':''}" onclick="histSelMember('YPP')">👨 爸爸</div>
+      <div class="member-tab dx  ${selectedMember==='DX'?'active':''}"  onclick="histSelMember('DX')">👩 妈妈</div>
+      <div class="member-tab yzc ${selectedMember==='YZC'?'active':''}" onclick="histSelMember('YZC')">👶 辰宝</div>
+    </div>`;
+
+  let filtered = [...records];
+  if (selectedMember) filtered = filtered.filter(r => r.member === selectedMember);
+  filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  const groups = groupByDate(filtered);
+
+  let html = memberTabs;
+  if (!filtered.length) {
+    html += '<div class="card"><div style="text-align:center;padding:40px;color:#bbb;">📭 暂无记录</div></div>';
+  } else {
+    groups.forEach(([date, items]) => {
+      const dayTotal = items.reduce((s, r) => s + (r.type === 'income' ? r.amount : -r.amount), 0);
+      html += `
+      <div class="card">
+        <div class="card-title" style="justify-content:space-between;">
+          <span>📅 ${getDateLabel(date+'T12:00')} ${date}</span>
+          <span style="font-size:12px;color:${dayTotal>=0?'#00B894':'#E17055'}">${dayTotal>=0?'+':''}¥${fmt(dayTotal)}</span>
+        </div>
+        ${items.map(r => `
+        <div class="record-item">
+          <div class="record-icon" style="background:${CAT_MAP[r.category]?.color||'#ddd'}22">${CAT_MAP[r.category]?.icon||'📦'}</div>
+          <div class="record-info">
+            <div class="name">${MEMBER_EMOJI[r.member]} ${r.member} · ${CAT_MAP[r.category]?.name||r.category}</div>
+            <div class="meta">${r.note || '无备注'}</div>
+          </div>
+          <div class="record-amount ${r.type}">${r.type==='income'?'+':'-'}¥${fmt(r.amount)}</div>
+          <button class="record-del" onclick="delRecord(${r.id})" title="删除">✕</button>
+        </div>`).join('')}
+      </div>`;
+    });
+  }
+
+  area.innerHTML = html;
+}
+
+function histSelMember(m) {
+  selectedMember = m;
+  renderHistoryPage();
+}
+
+function delRecord(id) {
+  if (!confirm('确定删除这条记录吗？')) return;
+  const all = loadFromStorage().filter(r => r.id !== id);
+  saveToStorage(all);
+  records = all;
+  showToast('🗑️ 已删除');
+  if (currentPage === 'history') renderHistoryPage();
+  else if (currentPage === 'add') renderAddPage();
+}
+
+// ═══════════════════════════════════════
+// 导出数据
+// ═══════════════════════════════════════
+function exportData() {
+  if (!records.length) { showToast('📭 没有数据可导出'); return; }
+  let csv = '成员,类型,分类,金额,日期,备注\n';
+  records.forEach(r => {
+    csv += `${r.member},${r.type==='income'?'收入':'支出'},${CAT_MAP[r.category]?.name||r.category},${r.amount},${r.date.slice(0,10)},${r.note||''}\n`;
+  });
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `家庭收支_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📥 导出成功！');
+}
+
+// ═══════════════════════════════════════
+// 启动
+// ═══════════════════════════════════════
+loadRecords();
+renderAddPage();
+</script>
+</body>
+</html>
